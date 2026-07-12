@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
@@ -8,7 +8,10 @@ import OrganizationSetup from '../OrganizationSetup';
 const user = userEvent.setup();
 
 describe('OrganizationSetup', () => {
-  afterEach(() => cleanup());
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
 
   it('O1: renders all three metric cards on mount', () => {
     render(<OrganizationSetup />);
@@ -142,5 +145,34 @@ describe('OrganizationSetup', () => {
 
     await user.click(screen.getByRole('tab', { name: 'Departments' }));
     expect(screen.getByRole('heading', { name: 'Department Management' })).toBeInTheDocument();
+  });
+
+  it('O13: loads organization data from the backend for the current user', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        currentUser: {
+          id: '9',
+          name: 'Jane Doe',
+          email: 'jane@example.com',
+          role: UserRole.Employee,
+        },
+        departments: [{ id: 'dept-ops', name: 'Operations', status: 'Active' }],
+        categories: [{ id: 'cat-printer', name: 'Printers', warrantyPeriodMonths: 12 }],
+        employees: [{ id: '9', name: 'Jane Doe', email: 'jane@example.com', departmentId: 'dept-ops', role: UserRole.Employee, status: 'Active' }],
+      }),
+    }));
+
+    render(<OrganizationSetup />);
+
+    expect(globalThis.fetch).toHaveBeenCalledWith(
+      expect.stringContaining('/api/organization/overview'),
+      expect.objectContaining({ headers: expect.any(Object) })
+    );
+    expect(await screen.findByText('Operations')).toBeInTheDocument();
+    const categoriesTab = screen.getByRole('tab', { name: 'Categories' });
+    await user.click(categoriesTab);
+    expect(await screen.findByText('Printers')).toBeInTheDocument();
+    expect(await screen.findByText('Employee')).toBeInTheDocument();
   });
 });
