@@ -1,3 +1,1 @@
-export default function Login() {
-  return null;
-}
+export { default } from './LoginSignup';
