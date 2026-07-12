@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import LoginSignup from './views/LoginSignup';
 import OrganizationSetup from './views/OrganizationSetup';
 import AssetDirectory from './views/AssetDirectory';
+import BookingView from './views/BookingView';
 import Sidebar from './components/Sidebar';
 import { getRouteFromHash } from './utils/routing';
 
@@ -25,6 +26,7 @@ export default function App(): JSX.Element {
       <Sidebar />
       {route === 'admin' && <OrganizationSetup />}
       {route === 'assets' && <AssetDirectory />}
+      {route === 'bookings' && <BookingView />}
     </div>
   );
 }

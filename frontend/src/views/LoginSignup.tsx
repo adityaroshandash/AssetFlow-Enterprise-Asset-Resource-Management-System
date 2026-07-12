@@ -1,22 +1,22 @@
 import React, { useState } from 'react';
 
-import { UserRole } from '../types/organization';
-import { type AuthMessage, type AuthMode, type LoginCredentials, type SignupCredentials } from '../types/auth';
-import { buildValidationMessage, type FormState } from '../utils/auth';
+import { type AuthMessage, type AuthMode, type AuthResponse } from '../types/auth';
+import { apiUrl, buildValidationMessage, setToken, type FormState } from '../utils/auth';
 
 export default function LoginSignup(): JSX.Element {
   const [mode, setMode] = useState<AuthMode>('login');
   const [form, setForm] = useState<FormState>({ name: '', email: '', password: '' });
   const [message, setMessage] = useState<AuthMessage | null>(null);
+  const [submitting, setSubmitting] = useState<boolean>(false);
 
   function handleFieldChange(field: keyof FormState, value: string): void {
     setForm((current) => ({ ...current, [field]: value }));
-    if (message?.type === 'error') {
+    if (message?.type === 'error' || message?.type === 'info') {
       setMessage(null);
     }
   }
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>): void {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
 
     const validationMessage = buildValidationMessage(mode, form);
@@ -25,31 +25,36 @@ export default function LoginSignup(): JSX.Element {
       return;
     }
 
-    if (mode === 'signup') {
-      const signupPayload: SignupCredentials = {
-        name: form.name.trim(),
-        email: form.email.trim().toLowerCase(),
-        password: form.password,
-        role: UserRole.Employee,
-      };
+    setSubmitting(true);
+    setMessage({ type: 'info', text: mode === 'signup' ? 'Creating your account…' : 'Signing you in…' });
 
-      setMessage({
-        type: 'success',
-        text: `Account created for ${signupPayload.name}. Role defaults to Employee.`,
+    const endpoint = mode === 'signup' ? '/api/auth/signup' : '/api/auth/login';
+    const body = mode === 'signup'
+      ? { name: form.name.trim(), email: form.email.trim().toLowerCase(), password: form.password }
+      : { email: form.email.trim().toLowerCase(), password: form.password };
+
+    try {
+      const response = await fetch(apiUrl(endpoint), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
       });
-      return;
+
+      const data = (await response.json().catch(() => ({}))) as Partial<AuthResponse> & { error?: string };
+      if (!response.ok) {
+        setMessage({ type: 'error', text: data.error || 'Authentication failed. Please try again.' });
+        return;
+      }
+
+      if (data.token) {
+        setToken(data.token);
+      }
+      window.location.hash = '#bookings';
+    } catch {
+      setMessage({ type: 'error', text: 'Unable to reach the authentication service.' });
+    } finally {
+      setSubmitting(false);
     }
-
-    const loginPayload: LoginCredentials = {
-      email: form.email.trim().toLowerCase(),
-      password: form.password,
-    };
-
-    setMessage({
-      type: 'success',
-      text: `Welcome back. Login validated for ${loginPayload.email}.`,
-    });
-    window.location.hash = '#assets';
   }
 
   const isSignup = mode === 'signup';
@@ -164,8 +169,8 @@ export default function LoginSignup(): JSX.Element {
               ) : null}
             </div>
 
-            <button type="submit" className="primary-button">
-              {isSignup ? 'Create employee account' : 'Sign in'}
+            <button type="submit" className="primary-button" disabled={submitting}>
+              {submitting ? 'Please wait…' : isSignup ? 'Create employee account' : 'Sign in'}
             </button>
 
             <p className="supporting-text">
