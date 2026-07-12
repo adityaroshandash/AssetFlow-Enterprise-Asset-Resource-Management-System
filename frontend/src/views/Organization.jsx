@@ -1,3 +1,1 @@
-export default function Organization() {
-  return null;
-}
+export { default } from './OrganizationSetup';
