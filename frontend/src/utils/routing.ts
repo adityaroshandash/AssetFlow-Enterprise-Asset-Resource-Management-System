@@ -1,5 +1,7 @@
-export type RouteState = 'auth' | 'admin';
+export type RouteState = 'auth' | 'admin' | 'assets';
 
 export function getRouteFromHash(hash: string): RouteState {
-  return hash === '#admin' ? 'admin' : 'auth';
+  if (hash === '#admin') return 'admin';
+  if (hash === '#assets') return 'assets';
+  return 'auth';
 }
