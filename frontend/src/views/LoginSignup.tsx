@@ -49,6 +49,7 @@ export default function LoginSignup(): JSX.Element {
       type: 'success',
       text: `Welcome back. Login validated for ${loginPayload.email}.`,
     });
+    window.location.hash = '#assets';
   }
 
   const isSignup = mode === 'signup';

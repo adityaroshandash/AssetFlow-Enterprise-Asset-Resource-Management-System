@@ -30,7 +30,7 @@ describe('App component', () => {
   it('A3: renders Organization Setup when hash is "#admin"', () => {
     window.location.hash = '#admin';
     render(<App />);
-    expect(screen.getByText('Organization Setup')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Organization Setup' })).toBeInTheDocument();
   });
 
   it('A4: renders the login screen when hash is empty', () => {
@@ -42,14 +42,14 @@ describe('App component', () => {
   it('A5: switches to the admin view when the hash changes after mount', async () => {
     window.location.hash = '';
     render(<App />);
-    expect(screen.queryByText('Organization Setup')).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Organization Setup' })).not.toBeInTheDocument();
 
     act(() => {
       window.location.hash = '#admin';
       window.dispatchEvent(new HashChangeEvent('hashchange'));
     });
 
-    await waitFor(() => expect(screen.getByText('Organization Setup')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Organization Setup' })).toBeInTheDocument());
   });
 
   it('A6: removes the hashchange listener on unmount', () => {

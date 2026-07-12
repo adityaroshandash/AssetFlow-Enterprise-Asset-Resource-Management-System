@@ -65,6 +65,18 @@ button {
   min-height: 100vh;
 }
 
+.app-layout {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  min-height: 100vh;
+}
+
+@media (max-width: 720px) {
+  .app-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
 .auth-page {
   min-height: 100vh;
   padding: 32px 20px;
@@ -525,6 +537,35 @@ button {
 .pill--neutral {
   background: #e8eef5;
   color: #334155;
+}
+
+.asset-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.86rem;
+  border: 1px solid transparent;
+}
+
+.asset-badge--available {
+  background: #d1fae5;
+  color: #065f46;
+  border-color: #a7f3d0;
+}
+
+.asset-badge--allocated {
+  background: #ffedd5;
+  color: #9a3412;
+  border-color: #fed7aa;
+}
+
+.asset-badge--maintenance {
+  background: #fee2e2;
+  color: #991b1b;
+  border-color: #fecaca;
 }
 
 .form-card {
