@@ -1,7 +1,12 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 
 import { TabContainer } from '../components/TabContainer';
 import { Status, UserRole, type AssetCategory, type Department, type Employee } from '../types/organization';
+import {
+  authHeaders,
+  apiUrl,
+  getUserRole,
+} from '../utils/auth';
 import {
   createId,
   formatDepartmentName,
@@ -10,29 +15,18 @@ import {
 
 type TabId = 'departments' | 'categories' | 'employees';
 
-interface DepartmentFormState {
-  name: string;
-  headId: string;
-  parentId: string;
-}
-
-interface CategoryFormState {
-  name: string;
-  warrantyPeriodMonths: string;
-}
-
-const initialDepartments: Department[] = [
+const seededDepartments: Department[] = [
   { id: 'dept-finance', name: 'Finance', status: Status.Active },
   { id: 'dept-it', name: 'IT Operations', status: Status.Active },
   { id: 'dept-hr', name: 'Human Resources', status: Status.Active },
 ];
 
-const initialCategories: AssetCategory[] = [
+const seededCategories: AssetCategory[] = [
   { id: 'cat-laptop', name: 'Laptops', warrantyPeriodMonths: 24 },
   { id: 'cat-monitor', name: 'Monitors', warrantyPeriodMonths: 36 },
 ];
 
-const rawEmployeeApiResponse: unknown[] = [
+const seededEmployees: Employee[] = [
   {
     id: 'emp-001',
     name: 'Ava Patel',
@@ -59,18 +53,99 @@ const rawEmployeeApiResponse: unknown[] = [
   },
 ];
 
+interface DepartmentFormState {
+  name: string;
+  headId: string;
+  parentId: string;
+}
+
+interface CategoryFormState {
+  name: string;
+  warrantyPeriodMonths: string;
+}
+
 export default function OrganizationSetup(): JSX.Element {
-  const currentUserRole: UserRole = UserRole.Admin;
+  const [currentUserRole, setCurrentUserRole] = useState<UserRole>(getUserRole() ?? UserRole.Admin);
   const canManageOrganization = currentUserRole === UserRole.Admin;
 
   const [activeTabId, setActiveTabId] = useState<TabId>('departments');
-  const [departments, setDepartments] = useState<Department[]>(initialDepartments);
-  const [categories, setCategories] = useState<AssetCategory[]>(initialCategories);
-  const [employees, setEmployees] = useState<Employee[]>(rawEmployeeApiResponse.filter(isEmployee));
+  const [departments, setDepartments] = useState<Department[]>(seededDepartments);
+  const [categories, setCategories] = useState<AssetCategory[]>(seededCategories);
+  const [employees, setEmployees] = useState<Employee[]>(seededEmployees);
   const [departmentModalOpen, setDepartmentModalOpen] = useState<boolean>(false);
   const [departmentForm, setDepartmentForm] = useState<DepartmentFormState>({ name: '', headId: '', parentId: '' });
   const [categoryForm, setCategoryForm] = useState<CategoryFormState>({ name: '', warrantyPeriodMonths: '' });
   const [statusMessage, setStatusMessage] = useState<string>('');
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function loadOrganizationOverview(): Promise<void> {
+      try {
+        setIsLoading(true);
+        const response = await fetch(apiUrl('/api/organization/overview'), {
+          headers: authHeaders(),
+        });
+
+        if (!response.ok) {
+          throw new Error('Unable to load organization overview.');
+        }
+
+        const payload = (await response.json()) as {
+          currentUser?: { role?: UserRole };
+          departments?: Array<Partial<Department> & { status?: string }>;
+          categories?: AssetCategory[];
+          employees?: Array<Partial<Employee> & { role?: UserRole; status?: string }>;
+        };
+
+        if (!isMounted) {
+          return;
+        }
+
+        setCurrentUserRole((payload.currentUser?.role as UserRole | undefined) ?? getUserRole() ?? UserRole.Admin);
+        setDepartments(
+          (payload.departments ?? []).map((department) => ({
+            id: department.id ?? createId('dept'),
+            name: department.name ?? 'Unnamed department',
+            headId: department.headId,
+            parentId: department.parentId,
+            status: (department.status as Status | undefined) ?? Status.Active,
+          })),
+        );
+        setCategories((payload.categories ?? []).map((category) => ({
+          id: category.id ?? createId('cat'),
+          name: category.name ?? 'Unnamed category',
+          warrantyPeriodMonths: category.warrantyPeriodMonths,
+        })));
+        setEmployees(
+          (payload.employees ?? []).filter(isEmployee).map((employee) => ({
+            id: employee.id ?? createId('emp'),
+            name: employee.name ?? 'Unnamed employee',
+            email: employee.email ?? '',
+            departmentId: employee.departmentId,
+            role: (employee.role as UserRole | undefined) ?? UserRole.Employee,
+            status: (employee.status as Status | undefined) ?? Status.Active,
+          })),
+        );
+      } catch (error) {
+        if (!isMounted) {
+          return;
+        }
+        setStatusMessage(error instanceof Error ? error.message : 'Unable to load organization overview.');
+      } finally {
+        if (isMounted) {
+          setIsLoading(false);
+        }
+      }
+    }
+
+    void loadOrganizationOverview();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   const activeEmployees = employees.filter((employee) => employee.status === Status.Active);
 
@@ -183,6 +258,7 @@ export default function OrganizationSetup(): JSX.Element {
         </header>
 
         {statusMessage !== '' ? <div className="status-banner">{statusMessage}</div> : null}
+        {isLoading ? <div className="status-banner">Loading organization data…</div> : null}
 
         <div className="metrics-grid">
           <article className="metric-card">

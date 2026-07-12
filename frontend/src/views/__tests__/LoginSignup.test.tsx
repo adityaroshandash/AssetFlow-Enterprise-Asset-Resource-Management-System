@@ -1,8 +1,9 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import LoginSignup from '../LoginSignup';
+import { apiUrl } from '../../utils/auth';
 
 const user = userEvent.setup();
 
@@ -20,7 +21,12 @@ async function fillAndSubmit(values: { name?: string; email?: string; password?:
 }
 
 describe('LoginSignup', () => {
-  afterEach(() => cleanup());
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    localStorage.clear();
+    window.location.hash = '';
+  });
 
   it('L1: renders the auth form with email, password and submit', () => {
     render(<LoginSignup />);
@@ -71,22 +77,45 @@ describe('LoginSignup', () => {
     expect(screen.queryByLabelText(/full name/i)).not.toBeInTheDocument();
   });
 
-  it('L7: valid signup shows success confirming the account and default role', async () => {
+  it('L7: valid signup calls the auth API, stores the token and navigates to bookings', async () => {
+    window.location.hash = '';
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ token: 'tok', user: { id: '1', email: 'jane@x.com', name: 'Jane Doe', role: 'Employee' } }),
+    }));
+
     render(<LoginSignup />);
     await user.click(screen.getByRole('button', { name: 'Signup' }));
     await fillAndSubmit({ name: 'Jane Doe', email: 'JANE@X.COM', password: 'secret1' });
 
-    const success = screen.getByText(/account created for jane doe/i);
-    expect(success).toBeInTheDocument();
-    expect(success.textContent).toContain('Role defaults to Employee');
+    await waitFor(() =>
+      expect(globalThis.fetch).toHaveBeenCalledWith(
+        apiUrl('/api/auth/signup'),
+        expect.objectContaining({ method: 'POST' })
+      )
+    );
+    expect(localStorage.getItem('assetflow_token')).toBe('tok');
+    expect(window.location.hash).toBe('#bookings');
   });
 
-  it('L8: valid login shows a welcome-back success with lowercased email', async () => {
+  it('L8: valid login calls the auth API, stores the token and navigates to bookings', async () => {
+    window.location.hash = '';
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ token: 'tok2', user: { id: '1', email: 'jane@x.com', name: 'Jane Doe', role: 'Employee' } }),
+    }));
+
     render(<LoginSignup />);
     await fillAndSubmit({ email: 'JANE@X.COM', password: 'secret1' });
 
-    const success = screen.getByText(/welcome back\. login validated for jane@x\.com/i);
-    expect(success).toBeInTheDocument();
+    await waitFor(() =>
+      expect(globalThis.fetch).toHaveBeenCalledWith(
+        apiUrl('/api/auth/login'),
+        expect.objectContaining({ method: 'POST' })
+      )
+    );
+    expect(localStorage.getItem('assetflow_token')).toBe('tok2');
+    expect(window.location.hash).toBe('#bookings');
   });
 
   it('L9: typing after an error clears the message', async () => {

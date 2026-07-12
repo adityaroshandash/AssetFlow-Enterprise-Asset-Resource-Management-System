@@ -1,2 +1,0 @@
--- Core relational schema placeholder for AssetFlow.
--- Add the finalized DDL here as the data model is locked in.

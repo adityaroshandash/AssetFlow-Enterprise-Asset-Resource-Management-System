@@ -14,6 +14,18 @@ export interface SignupCredentials {
   role: UserRole.Employee;
 }
 
+export interface AuthUser {
+  id: string;
+  email: string;
+  name: string;
+  role: UserRole;
+}
+
+export interface AuthResponse {
+  token: string;
+  user: AuthUser;
+}
+
 export interface AuthMessage {
   type: 'success' | 'error' | 'info';
   text: string;

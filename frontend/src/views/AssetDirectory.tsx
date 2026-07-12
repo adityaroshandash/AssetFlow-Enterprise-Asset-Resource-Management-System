@@ -2,11 +2,11 @@ import React, { useCallback, useEffect, useState } from 'react';
 
 import { UserRole } from '../types/organization';
 import { AssetStatus, type Asset } from '../types/asset';
+import { apiUrl, authHeaders, getUserRole } from '../utils/auth';
 
-const API_BASE = 'http://localhost:5000/api/assets';
+const ASSET_API_BASE = apiUrl('/api/assets');
 
-const currentUserRole: UserRole = UserRole.AssetManager;
-const currentUserId = 'current-user-id';
+const currentUserRole: UserRole = getUserRole() ?? UserRole.Employee;
 
 type FilterOption = AssetStatus | 'All';
 
@@ -44,12 +44,9 @@ export default function AssetDirectory(): JSX.Element {
     setLoading(true);
     setError('');
     try {
-      const url = filter === 'All' ? API_BASE : `${API_BASE}?status=${encodeURIComponent(filter)}`;
+      const url = filter === 'All' ? ASSET_API_BASE : `${ASSET_API_BASE}?status=${encodeURIComponent(filter)}`;
       const response = await fetch(url, {
-        headers: {
-          'x-user-id': currentUserId,
-          'x-user-role': currentUserRole,
-        },
+        headers: authHeaders(),
       });
 
       if (!response.ok) {
@@ -85,13 +82,9 @@ export default function AssetDirectory(): JSX.Element {
     }
 
     try {
-      const response = await fetch(API_BASE, {
+      const response = await fetch(ASSET_API_BASE, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-user-id': currentUserId,
-          'x-user-role': currentUserRole,
-        },
+        headers: authHeaders(),
         body: JSON.stringify({ name: newAssetName.trim(), categoryId: newAssetCategoryId }),
       });
 
@@ -118,13 +111,9 @@ export default function AssetDirectory(): JSX.Element {
 
     resetActionState();
     try {
-      const response = await fetch(`${API_BASE}/${selectedAsset.id}/allocate`, {
+      const response = await fetch(`${ASSET_API_BASE}/${selectedAsset.id}/allocate`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-user-id': currentUserId,
-          'x-user-role': currentUserRole,
-        },
+        headers: authHeaders(),
         body: JSON.stringify({ userId: allocationTarget.trim() }),
       });
 
@@ -154,12 +143,9 @@ export default function AssetDirectory(): JSX.Element {
 
     resetActionState();
     try {
-      const response = await fetch(`${API_BASE}/${selectedAsset.id}/transfer-request`, {
+      const response = await fetch(`${ASSET_API_BASE}/${selectedAsset.id}/transfer-request`, {
         method: 'POST',
-        headers: {
-          'x-user-id': currentUserId,
-          'x-user-role': currentUserRole,
-        },
+        headers: authHeaders(),
       });
 
       const data = await response.json().catch(() => ({}));

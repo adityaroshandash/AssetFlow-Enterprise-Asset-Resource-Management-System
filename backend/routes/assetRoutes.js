@@ -1,9 +1,9 @@
 const express = require('express');
 const router = express.Router();
 const assetController = require('../controllers/assetController');
-const { ATTEMPT_AUTH, requireAuth, checkRole } = require('../middleware/auth');
+const { authenticate, requireAuth, checkRole } = require('../middleware/auth');
 
-router.use(ATTEMPT_AUTH);
+router.use(authenticate);
 
 router.get('/', requireAuth, assetController.getAssets);
 

@@ -1,8 +1,14 @@
 import { UserRole } from '../types/organization';
+import { clearToken, getUserRole } from '../utils/auth';
 
-const currentUserRole = UserRole.AssetManager;
+const currentUserRole = getUserRole() ?? UserRole.Employee;
 
 export default function Sidebar(): JSX.Element {
+  function handleSignOut(): void {
+    clearToken();
+    window.location.hash = '#auth';
+  }
+
   return (
     <aside style={{ borderRight: '1px solid var(--border)', padding: '18px 14px', background: 'var(--surface)' }}>
       <div style={{ marginBottom: 18 }}>
@@ -16,7 +22,18 @@ export default function Sidebar(): JSX.Element {
         <a href="#admin" className="table-action" style={{ borderRadius: 12, textAlign: 'center' }}>
           Organization Setup
         </a>
-        <a href="#" className="table-action" style={{ borderRadius: 12, textAlign: 'center' }}>
+        <a href="#bookings" className="table-action" style={{ borderRadius: 12, textAlign: 'center' }}>
+          Book Resource
+        </a>
+        <a
+          href="#"
+          className="table-action"
+          style={{ borderRadius: 12, textAlign: 'center' }}
+          onClick={(event): void => {
+            event.preventDefault();
+            handleSignOut();
+          }}
+        >
           Sign out
         </a>
       </nav>
